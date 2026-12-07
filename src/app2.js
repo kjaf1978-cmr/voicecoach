@@ -1,6 +1,6 @@
 /* ================= v3: plan, lessons, voice test, studio, drills, library ================= */
 const DIMS6=["pace","pauses","melody","projection","clarity","fluency"];
-const srLang=()=> (!srBroken && store.flags.conc!==false && SET.mode!=="rec") ? SET.tl : null;
+const srLang=()=> ((!srBroken||(typeof asrAvail==="function"&&asrAvail())) && store.flags.conc!==false && SET.mode!=="rec") ? SET.tl : null;
 function scrollToId(id){ const e=document.getElementById(id); if(e){ setTimeout(()=>e.scrollIntoView({behavior:"smooth",block:"start"}),60); e.style.outline="3px solid var(--accent2)"; setTimeout(()=>e.style.outline="",2500); } }
 
 /* ---------- daily plan ---------- */
