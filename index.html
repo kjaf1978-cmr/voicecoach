@@ -157,7 +157,7 @@ video{border-radius:var(--r2)}
 </head>
 <body>
 <header>
-  <h1>VoiceCoach <span class="ver">v6.3</span></h1>
+  <h1>VoiceCoach <span class="ver">v6.4</span></h1>
   <span class="badge" id="streakBadge"></span>
   <button class="pill hidden" id="installBtn" data-t="install"></button>
   <button class="pill" id="setBtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 4.6-1.6-.9a6.9 6.9 0 0 0 0-2.6l1.6-.9a.6.6 0 0 0 .2-.8l-1.6-2.8a.6.6 0 0 0-.8-.2l-1.6.9a7 7 0 0 0-2.2-1.3V2.8a.6.6 0 0 0-.6-.6H10.3a.6.6 0 0 0-.6.6v1.8a7 7 0 0 0-2.2 1.3l-1.6-.9a.6.6 0 0 0-.8.2L3.5 8a.6.6 0 0 0 .2.8l1.6.9a6.9 6.9 0 0 0 0 2.6l-1.6.9a.6.6 0 0 0-.2.8l1.6 2.8a.6.6 0 0 0 .8.2l1.6-.9a7 7 0 0 0 2.2 1.3v1.8a.6.6 0 0 0 .6.6h3.2a.6.6 0 0 0 .6-.6v-1.8a7 7 0 0 0 2.2-1.3l1.6.9a.6.6 0 0 0 .8-.2l1.6-2.8a.6.6 0 0 0-.2-.8z"/></svg><span id="setSummary"></span></button>
@@ -186,6 +186,7 @@ video{border-radius:var(--r2)}
   <div class="card"><div class="row"><h2 class="grow" style="margin:0" data-t="plan_title"></h2><b id="planCount"></b></div>
     <p class="muted" data-t="plan_desc"></p><div id="planList"></div><p class="muted hidden" id="planNoTest" data-t="plan_notest"></p>
     <div class="cal" id="planCal"></div><p class="muted" style="font-size:.75rem" data-t="plan_cal"></p></div>
+  <div class="card" id="pbCard"></div>
   <div class="card" id="coachCard"><h2 data-t="coach_title"></h2><p class="muted" data-t="coach_desc"></p><div id="coachList"></div></div>
   <div class="card"><h2 data-t="due_title"></h2><div id="dueList"></div></div>
   <div class="card"><h2 data-t="next_title"></h2><div id="nextBox"></div></div>
@@ -400,7 +401,7 @@ video{border-radius:var(--r2)}
 <nav id="nav"></nav>
 <div class="toast" id="toast"></div>
 <script>
-/* VoiceCoach v6.3 */
+/* VoiceCoach v6.4 */
 /* UI strings – en / de / fr */
 const T = {
 en:{
@@ -3828,7 +3829,7 @@ const VIEWS=["today","talk","speech","board","voice","breath","video","choir","p
 function buildNav(){ $("#nav").innerHTML=""; VIEWS.forEach(id=>{ const b=el("button",{"data-v":id},`<svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t("nav_"+id)}`); b.onclick=()=>show(id); $("#nav").append(b); }); markNav(); }
 let curView="today";
 function markNav(){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===curView)); }
-function show(id){ curView=id; document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+id)); markNav(); try{ if(location.hash!=="#"+id) history.replaceState(null,"","#"+id); }catch(e){} window.scrollTo(0,0); if(id==="progress") renderProgress(); if(id==="today") renderToday(); if(id==="talk") renderScenes(); if(id==="choir"&&typeof renderChoir==="function") renderChoir(); if(id==="speech"&&typeof renderCons==="function") renderCons(); if(id==="talk"&&typeof renderFlow==="function") renderFlow(); if(id==="speech"&&typeof renderFlowTeaser==="function") renderFlowTeaser(); if(id==="breath"&&typeof renderPPC==="function") renderPPC(); if(id==="board"&&typeof renderBoard==="function"){ try{ renderBoard(); }catch(e){} } try{ if(id!=="video"&&VIS.run) visStop(false); if(id==="video") renderVis(); }catch(e){} }
+function show(id){ curView=id; document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+id)); markNav(); try{ if(location.hash!=="#"+id) history.replaceState(null,"","#"+id); }catch(e){} window.scrollTo(0,0); if(id==="progress") renderProgress(); if(id==="today"){ renderToday(); try{ renderPB(); }catch(e){} } if(id==="talk") renderScenes(); if(id==="choir"&&typeof renderChoir==="function") renderChoir(); if(id==="speech"&&typeof renderCons==="function") renderCons(); if(id==="talk"&&typeof renderFlow==="function") renderFlow(); if(id==="speech"&&typeof renderFlowTeaser==="function") renderFlowTeaser(); if(id==="breath"&&typeof renderPPC==="function") renderPPC(); if(id==="board"&&typeof renderBoard==="function"){ try{ renderBoard(); }catch(e){} } try{ if(id!=="video"&&VIS.run) visStop(false); if(id==="video") renderVis(); }catch(e){} }
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(VIEWS.includes(h)) show(h); });
 
 /* ================= settings & i18n ================= */
@@ -4633,6 +4634,7 @@ async function lvPartnerTurn(chat){
   if(!S.on) return;
   const last=S.msgs.length?S.msgs[S.msgs.length-1]:null; S.msgs.push({role:"assistant",content:r.reply});
   // feedback on the user's previous turn (better wording / tip) shown under their bubble
+  if(last&&last.role==="user"&&typeof tkAdd==="function"){ const prev=S.msgs[S.msgs.length-3]; const nb=r.better&&norm(r.better)!==norm(last.content); tkAdd({src:"live",lang:S.lang,ctx:prev&&prev.role==="assistant"?prev.content:"",said:last.content,better:nb?r.better:"",score:nb?60:90,tips:r.tip?[r.tip]:[]}); }
   if(last&&last.role==="user"&&(r.better||r.tip)){ const fb=[]; if(r.better&&norm(r.better)!==norm(last.content)) fb.push(`<div><b>${t("lv_better")}</b> <span ${tlAttr(S.lang)}>${lvDiff(last.content,r.better)}</span> <button class="b sm alt" data-sb>🔊</button></div>`); if(r.tip){ fb.push(`<div><b>${t("lv_tip")}</b> ${esc(r.tip)}</div>`); S.tips.push(r.tip); }
     if(fb.length){ const f=el("div",{class:"card flat",style:"margin:2px 0 6px 20%;font-size:.85rem;border-left:3px solid var(--accent)"}); f.innerHTML=fb.join(""); think.before(f); const sb=f.querySelector("[data-sb]"); if(sb) sb.onclick=()=>speak(r.better,S.lang,null,0.85,"model"); } }
   think.innerHTML=`<span ${tlAttr(S.lang)}>${lvMark(r.reply,r.stress,S.lang)}</span> <button class="b sm alt" style="min-height:28px;padding:2px 8px" data-rp>🔊</button>`;
@@ -5088,6 +5090,7 @@ function flRun(items,mode){ // mode: drill | check | warm | place
     if(it.tech&&mode==="check") h+=`<p class="muted" style="font-size:.82rem">${t("fl_technique")}: ${esc(it.tech)}</p>`;
     h+=`</div><div class="row" style="margin-top:6px">${mode!=="check"&&!ok&&again<2?`<button class="b alt grow" data-ag>${t("fl_again")}</button>`:""}<button class="b grow" data-nx>${i+1<items.length?t("fl_next"):t("fl_finish")}</button></div>`;
     fb.innerHTML=h;
+    try{ const tipsF=ev.crit.filter(c=>!c.ok).map(c=>t("flc_"+c.key)); const tkI=tkAdd({src:"flow",lang,ctx:it.say||it.show||"",said:ev.text||"",model:it.ex||"",score:ev.score,tips:tipsF}); tkFixRow(fb.querySelector(".card.flat"),tkI); }catch(e){}
     const ex=fb.querySelector("[data-ex]"); if(ex) ex.onclick=()=>speak(it.ex,lang,null,0.95,"model");
     const cn=fb.querySelector("[data-cons]"); if(cn) cn.onclick=()=>{ show("speech"); try{ renderCons(); scrollToId("consCard"); }catch(e){} };
     const ag=fb.querySelector("[data-ag]"); if(ag) ag.onclick=()=>{ again++; draw(); };
@@ -5106,7 +5109,7 @@ function flRun(items,mode){ // mode: drill | check | warm | place
       f.cur=start; f.placed=true; msg=`<div class="okbox">🧭 ${t("fl_placed",{s:flLearn(start).t})}</div>`; }
     save(); logSession(t("fl_title"),Math.max(1,items.length*0.7)); try{ markPlan("flow"); }catch(e){}
     box.innerHTML=`<h3 style="margin:0">${t("fl_title")}</h3><div class="${avg>=75?"okbox":"warnbox"}" style="margin-top:6px"><b>${t("fl_sum",{p:avg,n:results.length})}</b> · ⭐ ${f.xp} XP · 🔥 ${f.streak.n}</div>${msg}<button class="b" style="width:100%;margin-top:8px" data-bk>${t("fl_back")}</button>`;
-    box.querySelector("[data-bk]").onclick=()=>renderFlow(); };
+    box.querySelector("[data-bk]").onclick=()=>renderFlow(); try{ tkPanel(box,tkTake("flow"),{before:box.querySelector("[data-bk]")}); }catch(e){} };
   draw();
 }
 
@@ -7680,6 +7683,7 @@ function planFor(date){
   if(store.flow&&store.flow.placed) items.splice(2,0,{k:"flow"});
   if(store.ppc&&store.ppc.prog) items.splice(1,0,{k:"ppc"});
   if(store.board&&Object.keys(store.board.st||{}).length) items.push({k:"board"});
+  if(store.phrases&&store.phrases.some(p=>p.due<=Date.now()+DAY)) items.splice(1,0,{k:"phr"});
   const ls=LESSONS.find(l=>!store.lessons[l.id]&&l.dim===focus)||LESSONS.find(l=>!store.lessons[l.id])||LESSONS[dayN%LESSONS.length];
   items.push({k:"lesson",id:ls.id});
   store.plan[date]={items,done:{}};
@@ -7704,6 +7708,7 @@ function planLabel(it){
     case "cons": return t("pk_cons")+": "+t("st_"+csRecommended());
     case "flow": return t("fl_title")+": "+flLearn(fl().cur).t;
     case "ppc": return t("pp_title");
+    case "phr": return "⭐ "+t("pb_review");
     case "board": return t("bd_title")+": "+bdLearn(bd().cur).t;
     case "art": return t("ser_title")+": "+(ART[SET.tl][it.snd]?it.snd:Object.keys(ART[SET.tl])[0])+" ("+langIn(SET.tl)+")";
   } }
@@ -7725,6 +7730,7 @@ function planGo(it){
     case "lesson": openLesson(it.id); break;
     case "coach": coachGo(it.id); break;
     case "cons": show("speech"); CS.view="home"; CS.stage=csRecommended(); renderCons(); scrollToId("consCard"); break;
+    case "phr": show("today"); setTimeout(()=>{ scrollToId("pbCard"); const d=pbDue(); if(d.length) pbReview(d); },60); break;
     case "board": show("board"); BD.view="home"; BD.sel=bd().cur; renderBoard(); break;
     case "flow": show("talk"); FLOW.view="home"; FLOW.sel=fl().cur; renderFlow(); scrollToId("flowCard"); break;
     case "ppc": show("breath"); PPC.run=null; renderPPC(); scrollToId("ppcCard"); break;
@@ -8287,7 +8293,8 @@ function bdFeedback(host,it,ev,lang){ const col=ev.score>=80?"var(--ok)":ev.scor
    ${ev.text?`<p class="muted">${esc(t("fl_heard",{t:ev.text}))}</p>`:""}
    <ul class="list">${ev.crit.map(c=>`<li>${c.ok?"✅":"❌"} ${esc(t("bdc_"+c.key))}${!c.ok&&T.en["bdt_"+c.key]?`<br><span class="muted">${esc(t("bdt_"+c.key))}</span>`:""}</li>`).join("")}</ul>
    ${it.ex?`<details ${ev.score>=70?"":"open"}><summary>${t("bd_model")}</summary><p ${tlAttr(lang)}>${esc(it.ex)} <button class="b sm alt" data-ex aria-label="${t("hig_play")}">🔊</button></p></details>`:""}</div>`);
-  const b=host.querySelector("[data-ex]:last-of-type"); if(b) b.onclick=()=>speak(it.ex,lang,null,0.95,"model"); }
+  const b=host.querySelector("[data-ex]:last-of-type"); if(b) b.onclick=()=>speak(it.ex,lang,null,0.95,"model");
+  try{ const tkI=tkAdd({src:"board",lang,ctx:it.say||it.read||"",said:ev.text||"",model:it.ex||"",score:ev.score,tips:ev.crit.filter(c=>!c.ok).map(c=>t("bdc_"+c.key))}); tkFixRow(host.lastElementChild,tkI); }catch(e){} }
 function bdRun(items,mode){ const box=$("#boardCard"), lang=SET.tl, res=[]; let i=0, again=0; BD.view="run";
   const draw=()=>{ const it=items[i]; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">${mode==="check"?"🏁 "+t("fl_check")+" · ":""}${esc(bdLearn(it.st).t)}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
      <div class="row" style="margin:4px 0"><span class="muted grow">${t("fl_item",{i:i+1,n:items.length})}</span><span class="dots">${items.map((_,k)=>`<i class="${k<i?(res[k]>=70?"on":"bad"):""}"></i>`).join("")}</span></div>
@@ -8301,7 +8308,7 @@ function bdRun(items,mode){ const box=$("#boardCard"), lang=SET.tl, res=[]; let 
     if(mode==="check"){ if(avg>=75){ b.passed[st]=true; b.xp+=50; const nx=BD_ST[BD_ST.indexOf(st)+1]; if(nx&&BD_ST.indexOf(b.cur)<BD_ST.indexOf(nx)) b.cur=nx; msg=`<div class="okbox">🏆 ${t("fl_passed",{s:bdLearn(st).t})}${nx?" "+t("fl_unlocked",{s:bdLearn(nx).t}):""}</div>`; } else msg=`<div class="warnbox">${t("fl_notyet",{p:avg})}</div>`; }
     b.hist.push({d:today(),st,mode,avg}); if(b.hist.length>100) b.hist.shift(); save(); logSession(t("bd_title"),Math.max(1,items.length)); try{ markPlan("board"); }catch(e){}
     box.innerHTML=`<h3 style="margin:0">${t("bd_title")}</h3><div class="${avg>=75?"okbox":"warnbox"}" style="margin-top:8px"><b>${t("fl_sum",{p:avg,n:res.length})}</b> · ⭐ ${b.xp} XP</div>${msg}<button class="b" style="width:100%;margin-top:10px" data-bk>${t("fl_back")}</button>`;
-    box.querySelector("[data-bk]").onclick=()=>renderBoard(); };
+    box.querySelector("[data-bk]").onclick=()=>renderBoard(); try{ tkPanel(box,tkTake("board"),{before:box.querySelector("[data-bk]")}); }catch(e){} };
   draw(); }
 
 /* ---------- board simulation (capstone) ---------- */
@@ -8316,7 +8323,7 @@ function bdSim(){ const box=$("#boardCard"), lang=SET.tl, cs=rnd(BD_CASES), [tit
   const draw=()=>{ const it=steps[i]; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">🏛️ ${t("bd_sim")}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
      <p class="muted">${i===0?t("bd_sim_open"):t("bd_sim_q",{i,n:4})}</p>${i>0?`<div class="card flat"><b>📁 ${esc(title)}</b></div>`:""}${bdItemHead(it,lang)}<div data-r></div>`;
     box.querySelector("[data-x]").onclick=()=>{ try{ speechSynthesis.cancel(); }catch(e){} if(BD.rec) BD.rec.stop(); BD.view="home"; renderBoard(); };
-    bdAsk(box.querySelector("[data-r]"),it,lang,r=>{ evs.push(bdEval(it,r,lang)); if(r.pcm) pcms.push(r.pcm); i++; if(i<steps.length) draw(); else report(); }); };
+    bdAsk(box.querySelector("[data-r]"),it,lang,r=>{ evs.push(bdEval(it,r,lang)); try{ const e=evs[evs.length-1]; tkAdd({src:"board",lang,ctx:it.say,said:e.text||"",model:i===0?model:"",score:e.score,tips:e.crit.filter(c=>!c.ok).map(c=>t("bdc_"+c.key))}); }catch(e){} if(r.pcm) pcms.push(r.pcm); i++; if(i<steps.length) draw(); else report(); }); };
   const report=()=>{ const crit=k=>{ const a=[]; evs.forEach(e=>e.crit.forEach(c=>{ if(k.includes(c.key)) a.push(c.ok?1:0); })); return a.length?a.reduce((x,y)=>x+y,0)/a.length:null; };
     let voice=null, an=null; if(pcms[0]){ an=analyze(pcms[0],{minSpeech:20}); if(an.ok){ const fi=evs[0].fillers; voice=(an.uptalk.length===0?0.3:0.1)+(an.trail.length<=1?0.2:0.05)+(an.artRate>=3.8&&an.artRate<=5.2?0.25:0.1)+(an.sdSt>=1.8?0.1:0.03)+(fi<=2?0.15:0.05); } }
     const D={clarity:crit(["rec","first","prob"]),substance:crit(["num2","evid","content"]),ask:crit(["askend"]),composure:crit(["ack","nodef","hedge"]),brevity:crit(["dur4080","dur60","lat"]),voice};
@@ -8329,7 +8336,7 @@ function bdSim(){ const box=$("#boardCard"), lang=SET.tl, cs=rnd(BD_CASES), [tit
       ${overall>=75?`<div class="okbox" style="margin-top:8px">🏆 ${t("bd_sim_pass")}</div>`:`<div class="warnbox" style="margin-top:8px">${t("bd_sim_tip_"+weakest)}</div>`}</div>
       <details><summary>${t("bd_sim_detail")}</summary>${steps.map((st,k)=>`<p style="margin:8px 0 2px"><b>${esc(bdPersona(st.persona))}:</b> ${esc(st.say)} → <b>${evs[k].score}</b></p><p class="muted">${esc(evs[k].text||"–")}</p>`).join("")}<p><b>${t("bd_model")}:</b> <span ${tlAttr(lang)}>${esc(model)}</span></p></details>
       <div class="row" style="margin-top:8px"><button class="b alt grow" data-ag>${t("bd_sim_again")}</button><button class="b grow" data-bk>${t("pp_done")}</button></div>`;
-    box.querySelector("[data-ag]").onclick=()=>bdSim(); box.querySelector("[data-bk]").onclick=()=>renderBoard(); };
+    box.querySelector("[data-ag]").onclick=()=>bdSim(); box.querySelector("[data-bk]").onclick=()=>renderBoard(); try{ tkPanel(box,tkTake("board"),{before:box.querySelector("[data-ag]").parentNode}); }catch(e){} };
   draw(); }
 
 /* ---------- home ---------- */
@@ -8385,6 +8392,134 @@ Object.assign(T.fr,{bd_title:"Communication au niveau du conseil",bd_desc:"Pour 
  bdc_first:"Réponse ou recommandation dès la première phrase",bdc_content:"Couvre les points clés",bdc_num:"Contient un chiffre",bdc_num2:"Au moins 2 chiffres",bdc_num3:"Au moins 3 chiffres",bdc_len:"25 à 110 mots",bdc_hedge:"Au plus 2 atténuations (peut-être, je pense…)",bdc_lat:"Début en moins de 3 s",bdc_dur4080:"40 à 80 secondes",bdc_prob:"Nomme la complication",bdc_rec:"Formule une recommandation",bdc_askend:"Se termine par une demande claire",bdc_fill:"≤ 3 mots de remplissage par minute",bdc_cmp:"Compare (plan, an dernier, marché)",bdc_impl:"Dit ce que cela signifie (« ce qui signifie… »)",bdc_dur45:"En moins de 45 secondes",bdc_opt:"Présente des options",bdc_askv:"Demande une décision (approuver, valider, mandater…)",bdc_dead:"Donne une échéance",bdc_dur60:"En moins de 60 secondes",bdc_ack:"Accueille d'abord la question",bdc_evid:"Preuve (chiffre ou raison)",bdc_nodef:"Aucune formule défensive",bdc_own:"Assume la responsabilité",bdc_plan:"Présente un plan",bdc_dur75:"En moins de 75 secondes",bdc_dur35:"En moins de 35 secondes",bdc_uptalk:"Pas de fins montantes (uptalk)",bdc_trail:"Au plus 1 fin éteinte",bdc_rate:"Débit posé (3,8 à 5,2 syllabes/s)",bdc_pause:"Pauses 10 à 30 % du temps",bdc_melody:"Mélodie vivante (≥ 1,8 demi-ton)",bdc_nofill:"Aucun mot de remplissage",bdc_noaudio:"Aucun enregistrement exploitable",
  bdt_first:"La réponse d'abord : « Non – … », « Nous recommandons … ».",bdt_num:"Ajoutez un chiffre concret.",bdt_hedge:"Supprimez « peut-être », « je pense », « un peu » – un conseil y entend du doute.",bdt_prob:"Dites ce qui a changé ou mal tourné (« Cependant, … »).",bdt_rec:"Dites « Nous recommandons … ».",bdt_askend:"Terminez par : « Nous demandons au conseil d'approuver … aujourd'hui. »",bdt_cmp:"Comparez avec le plan, l'an dernier ou le marché.",bdt_impl:"Ajoutez « ce qui signifie … » après le chiffre.",bdt_opt:"Citez brièvement les options avant votre recommandation.",bdt_askv:"Utilisez un verbe de décision : approuver, valider, mandater.",bdt_dead:"Dites pour quand : aujourd'hui, à la séance de mars…",bdt_ack:"Commencez par « C'est une question légitime » ou un oui/non direct.",bdt_evid:"Appuyez-vous sur un chiffre ou sur « parce que … ».",bdt_nodef:"Évitez « comme je l'ai dit », « évidemment », « ce n'est pas ma faute ».",bdt_own:"Dites « c'est notre responsabilité » / « nous avons manqué … ».",bdt_plan:"Présentez la suite.",bdt_uptalk:"Faites descendre l'intonation en fin d'affirmation – comme un point final.",bdt_rate:"Ralentissez un peu et marquez une pause avant les chiffres clés.",bdt_trail:"Gardez l'énergie jusqu'au dernier mot."});
 Object.assign(T.en,{nav_board:"Board",seg_board:"Board",vs_p_board:"Board"}); Object.assign(T.de,{nav_board:"Vorstand",seg_board:"Vorstand",vs_p_board:"Vorstand"}); Object.assign(T.fr,{nav_board:"Conseil",seg_board:"Conseil",vs_p_board:"Conseil"});
+
+/* ================= v6.4 quick wins: session takeaways · phrase bank (spaced review) · AI sentence correction ================= */
+const TK={items:[]};
+function tkAdd(o){ if(!o||!(o.said||o.model)) return null; const i=TK.items.findIndex(x=>x.src===o.src&&x.ctx===o.ctx); const it=Object.assign({t:Date.now(),tips:[]},o);
+  if(i>=0) TK.items[i]=it; else TK.items.push(it); if(TK.items.length>40) TK.items.shift(); return it; }
+function tkTake(src){ const a=TK.items.filter(x=>!src||x.src===src); TK.items=TK.items.filter(x=>src&&x.src!==src); return a; }
+
+/* ---------- phrase bank with Leitner spaced review ---------- */
+const PB_INT=[0,1,3,7,16,35,90];
+function pb(){ if(!store.phrases) store.phrases=[]; return store.phrases; }
+function pbHas(text,lang){ return pb().some(p=>p.lang===lang&&norm(p.text)===norm(text)); }
+function pbAdd(text,lang,ctx,src){ text=String(text||"").trim(); if(!text||pbHas(text,lang)) return false;
+  pb().push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,lang,ctx:String(ctx||"").slice(0,240),src:src||"",added:today(),box:0,due:0,n:0,ok:0});
+  if(pb().length>500) pb().shift(); save(); try{ if(curView==="today") renderPB(); }catch(e){} return true; }
+function pbDue(lang){ const now=Date.now(); return pb().filter(p=>(!lang||p.lang===lang)&&p.due<=now); }
+function pbGrade(p,ok){ p.n++; if(ok){ p.ok++; p.box=Math.min(PB_INT.length-1,p.box===0?2:p.box+1); } else p.box=1; p.due=Date.now()+PB_INT[p.box]*DAY-2*3600e3; p.last=today(); save(); }
+function pbCue(text){ return String(text).split(/\s+/).map(w=>{ const m=w.match(/^([«„“"(]*)(\S)(.*?)([.,;:!?»“"”)]*)$/); return m?m[1]+m[2]+m[3].replace(/\p{L}/gu,"·")+m[4]:w; }).join(" "); }
+
+const PB={run:null};
+function renderPB(){ const box=$("#pbCard"); if(!box||PB.run) return; const L=pb(), due=pbDue(SET.tl), all=pbDue();
+  const by={}; L.forEach(p=>{ (by[p.lang]=by[p.lang]||[]).push(p); });
+  const next=L.filter(p=>p.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
+  box.innerHTML=`<div class="row"><h2 class="grow" style="margin:0">⭐ ${t("pb_title")}</h2><span class="tag">${L.length}</span></div><p class="muted">${t("pb_desc")}</p>
+   ${L.length?`<div class="${all.length?"warnbox":"okbox"}" style="margin:6px 0">${all.length?t("pb_due",{n:all.length}):t("pb_none")+(next?" "+t("pb_next",{d:new Date(next.due).toLocaleDateString(LOCALE[SET.ui])}):"")}</div>`:""}
+   ${all.length?`<button class="b" style="width:100%" data-rev>▶ ${t("pb_review")} (${due.length||all.length})</button>`:""}
+   <details style="margin-top:6px"><summary>${t("pb_list")}</summary>
+    <div class="row" style="margin:6px 0"><input type="text" data-new style="flex:1" placeholder="${t("pb_add_ph")}" ${tlAttr(SET.tl)}><button class="b sm" data-add>${t("pb_add")}</button></div>
+    ${Object.keys(by).map(l=>`<p style="margin:8px 0 2px"><b>${langIn(l)}</b></p>`+by[l].slice().reverse().map(p=>`<div class="row" style="padding:4px 0;border-bottom:1px solid var(--sep)"><span class="grow" ${tlAttr(l)}>${esc(p.text)}<br><span class="muted" style="font-size:var(--fs-cap)">${"●".repeat(p.box)}${"○".repeat(PB_INT.length-1-p.box)} · ${t("pb_src_"+(p.src||"own"))}</span></span><button class="b sm alt" data-say="${p.id}" aria-label="${t("hig_play")}">🔊</button><button class="b sm alt" data-del="${p.id}" aria-label="${t("pb_del")}">✕</button></div>`).join("")).join("")||`<p class="muted">${t("pb_empty")}</p>`}
+   </details>`;
+  const q=s=>box.querySelector(s);
+  if(q("[data-rev]")) q("[data-rev]").onclick=()=>pbReview(due.length?due:all);
+  q("[data-add]").onclick=()=>{ const v=q("[data-new]").value.trim(); if(!v) return; if(pbAdd(v,SET.tl,"","own")) toast("⭐ "+t("tk_saved")); renderPB(); };
+  box.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ const p=L.find(x=>x.id===b.dataset.say); if(p) speak(p.text,p.lang,null,0.95,"model"); });
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ store.phrases=L.filter(x=>x.id!==b.dataset.del); save(); renderPB(); });
+}
+function pbReview(list){ const box=$("#pbCard"), items=list.slice().sort((a,b)=>a.box-b.box||a.due-b.due).slice(0,10); let i=0, good=0; PB.run=true;
+  const close=()=>{ PB.run=null; try{ speechSynthesis.cancel(); }catch(e){} if(PB.rec) PB.rec.stop(); renderPB(); };
+  const draw=()=>{ const p=items[i]; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">⭐ ${t("pb_review")}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
+     <p class="muted">${t("fl_item",{i:i+1,n:items.length})} · ${langIn(p.lang)}</p>
+     ${p.ctx?`<div class="bubble them" ${tlAttr(p.lang)}>${esc(p.ctx)}</div>`:""}
+     <p class="muted" style="font-size:var(--fs-foot)">${t("pb_task")}</p>
+     <div class="card flat" style="font-size:1.1rem;letter-spacing:.02em" ${tlAttr(p.lang)} data-cue>${esc(pbCue(p.text))}</div>
+     <div data-r class="row" style="margin-top:6px"><button class="b warm grow" data-sp>● ${t("pb_say")}</button><button class="b alt" data-sh>👁 ${t("pb_show")}</button></div><div data-o></div>`;
+    box.querySelector("[data-x]").onclick=close;
+    const reveal=(heard)=>{ const r=box.querySelector("[data-r]"), o=box.querySelector("[data-o]"); r.innerHTML=""; const acc=heard!=null?wordAcc(p.text,heard):null, sug=acc!=null&&acc>=0.8;
+      box.querySelector("[data-cue]").innerHTML=`${esc(p.text)} <button class="b sm alt" data-l aria-label="${t("hig_play")}">🔊</button>`; box.querySelector("[data-l]").onclick=()=>speak(p.text,p.lang,null,0.95,"model");
+      o.innerHTML=`${heard!=null?`<p class="muted">${esc(t("fl_heard",{t:heard||"–"}))}</p><p><b>${t("pb_acc",{p:Math.round((acc||0)*100)})}</b></p>`:""}
+       <div class="row"><button class="b ${sug||acc==null?"":"alt "}grow" data-ok>✓ ${t("pb_knew")}</button><button class="b ${sug?"alt ":""}grow" data-no>↻ ${t("pb_again")}</button></div>`;
+      const nx=ok=>{ pbGrade(p,ok); if(ok) good++; i++; if(i<items.length) draw(); else done(); };
+      o.querySelector("[data-ok]").onclick=()=>nx(true); o.querySelector("[data-no]").onclick=()=>nx(false); };
+    box.querySelector("[data-sh]").onclick=()=>reveal(null);
+    box.querySelector("[data-sp]").onclick=()=>{ const r=box.querySelector("[data-r]"); beep(880,.08,.08);
+      PB.rec=flRecord(r,{max:20,silence:1.6,onDone:res=>{ PB.rec=null; const h=res&&res.sr&&res.sr.text; reveal(h==null&&(!res||srBroken)?null:(h||"")); }}); };
+  };
+  const done=()=>{ PB.run=null; logSession(t("pb_title"),Math.max(1,items.length*0.4)); try{ markPlan("phr"); }catch(e){}
+    box.innerHTML=`<h3 style="margin:0">⭐ ${t("pb_review")}</h3><div class="okbox" style="margin-top:8px">${t("pb_done",{k:good,n:items.length})}</div><button class="b" style="width:100%;margin-top:8px" data-bk>${t("fl_back")}</button>`;
+    box.querySelector("[data-bk]").onclick=()=>renderPB(); };
+  draw(); }
+
+/* ---------- AI correction (uses the same engines as the live conversation: Claude in the artifact, API key, or on-device AI) ---------- */
+async function tkEngine(){ try{ const e=await pickEngine(); return e&&e!=="offline"?e:null; }catch(e){ return null; } }
+async function tkLLM(kind,sys,user){ const c=lvCfg(), tmo=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+  if(kind==="claude"){ const r=await tmo(LV_CLAUDE([{role:"user",content:sys+"\n\n"+user}],{modelTier:"quick",cache:false}),30000); return r.text; }
+  if(kind==="browser"){ const s=await tmo(LanguageModel.create({initialPrompts:[{role:"system",content:sys}]}),15000); try{ return await tmo(s.prompt(user),30000); } finally{ try{ s.destroy(); }catch(e){} } }
+  if(kind==="api"){ const P=LV_PROV[c.prov]||LV_PROV.custom, base=(c.base||P.base).replace(/\/+$/,""), model=c.model||P.model, ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),30000);
+    try{ if(c.prov==="anthropic"){ const r=await fetch(base+"/messages",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-api-key":c.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model,max_tokens:600,system:sys,messages:[{role:"user",content:user}]})});
+        if(!r.ok) throw new Error(r.status); const j=await r.json(); return (j.content||[]).map(x=>x.text||"").join(""); }
+      const r=await fetch(base+"/chat/completions",{method:"POST",signal:ctl.signal,headers:Object.assign({"content-type":"application/json"},c.key?{authorization:"Bearer "+c.key}:{}),body:JSON.stringify({model,temperature:0.2,messages:[{role:"system",content:sys},{role:"user",content:user}]})});
+      if(!r.ok) throw new Error(r.status); const j=await r.json(); return j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content; } finally{ clearTimeout(to); } }
+  throw new Error("no engine"); }
+async function tkCorrect(it){ const kind=await tkEngine(); if(!kind) throw new Error("no engine");
+  const lang=it.lang||SET.tl, cefr=(SET.cefr||"c2").toUpperCase();
+  const sys=`You are a precise ${LANG_FULL[lang]} language coach for an advanced learner (target level ${cefr}). The learner's words come from speech recognition, so ignore missing punctuation and obvious recognition slips. Correct grammar, word choice, collocations and register; keep the learner's meaning and roughly their length – do not add new content. Return ONLY JSON: {"better":"corrected, natural version in ${LANG_FULL[lang]} (identical text if already correct)","errors":[{"was":"exact words the learner used","fix":"corrected words","why":"very short reason in ${LANG_FULL[SET.ui]}"}],"tip":"one concrete tip in ${LANG_FULL[SET.ui]} (empty if none)"} – at most 4 errors, only real ones.`;
+  const user=(it.ctx?`Context / question the learner answered: ${it.ctx}\n`:"")+`Learner said: ${it.said}`;
+  const txt=await tkLLM(kind,sys,user), m=String(txt||"").match(/\{[\s\S]*\}/); if(!m) throw new Error("bad answer");
+  const j=JSON.parse(m[0]); it.better=String(j.better||"").trim(); it.errors=Array.isArray(j.errors)?j.errors.slice(0,4):[]; it.aiTip=String(j.tip||"").trim(); return it; }
+function tkCorrView(it){ const same=!it.better||norm(it.better)===norm(it.said);
+  return `<div style="font-size:var(--fs-sub)">${same?`<p>✅ ${t("tk_ai_ok")}</p>`:`<p><b>${t("tk_better")}</b> <span ${tlAttr(it.lang)}>${lvDiff(it.said,it.better)}</span></p>`}
+   ${it.errors&&it.errors.length?`<ul class="list">${it.errors.map(e=>`<li><s>${esc(e.was||"")}</s> → <b ${tlAttr(it.lang)}>${esc(e.fix||"")}</b>${e.why?` <span class="muted">– ${esc(e.why)}</span>`:""}</li>`).join("")}</ul>`:""}
+   ${it.aiTip?`<p class="muted">💡 ${esc(it.aiTip)}</p>`:""}</div>`; }
+function tkSaveBtn(text,it,lab){ const b=el("button",{class:"b sm alt"},pbHas(text,it.lang)?"⭐ "+t("tk_saved"):"☆ "+(lab||t("tk_save"))); b.onclick=()=>{ if(pbAdd(text,it.lang,it.ctx,it.src)) toast("⭐ "+t("tk_saved")); b.textContent="⭐ "+t("tk_saved"); b.disabled=true; }; if(pbHas(text,it.lang)) b.disabled=true; return b; }
+// per-answer row: "✍️ Correct my wording" (only shown when an AI engine is available) + save model phrase
+function tkFixRow(host,it){ if(!host||!it) return; const row=el("div",{class:"row",style:"margin-top:6px;flex-wrap:wrap;gap:6px"}), out=el("div",{}); host.append(row,out);
+  if(it.model) row.append(tkSaveBtn(it.model,it,t("tk_save_model")));
+  if(it.said&&it.said.split(/\s+/).length>=3) tkEngine().then(k=>{ if(!k||!row.isConnected) return; const b=el("button",{class:"b sm"},"✍️ "+t("tk_ai")); row.prepend(b);
+    b.onclick=async()=>{ b.disabled=true; b.textContent="⏳ "+t("tk_ai_busy"); try{ await tkCorrect(it); out.innerHTML=`<div class="card flat" style="margin-top:6px;border-left:3px solid var(--accent)">${tkCorrView(it)}</div>`; if(it.better&&norm(it.better)!==norm(it.said)) out.firstChild.append(tkSaveBtn(it.better,it)); b.remove(); }
+      catch(e){ b.disabled=false; b.textContent="✍️ "+t("tk_ai"); out.innerHTML=`<p class="muted">${t("tk_ai_fail")}</p>`; } }; }); }
+// end-of-session summary: what to take away, ready to save to the phrase bank
+function tkPanel(host,items,{before}={}){ if(!host) return; items=(items||[]).filter(x=>x&&(x.said||x.model)); if(!items.length) return;
+  const weak=items.filter(x=>x.score==null||x.score<80||(x.better&&norm(x.better)!==norm(x.said||""))).sort((a,b)=>(a.score??50)-(b.score??50)).slice(0,6);
+  const tipCount={}; items.forEach(x=>(x.tips||[]).forEach(tp=>{ tipCount[tp]=(tipCount[tp]||0)+1; }));
+  const pats=Object.entries(tipCount).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const card=el("div",{class:"card flat tk-panel",style:"margin-top:10px;border-left:4px solid var(--accent)"});
+  card.innerHTML=`<h3 style="margin:0 0 4px">📌 ${t("tk_title")}</h3>
+   ${pats.length?`<p style="margin:4px 0"><b>${t("tk_patterns")}</b></p><ul class="list">${pats.map(([k,n])=>`<li>${esc(k)}${n>1?` <span class="tag">${n}×</span>`:""}</li>`).join("")}</ul>`:""}
+   ${weak.length?`<p style="margin:8px 0 2px"><b>${t("tk_phrases")}</b></p><div data-l></div>`:`<p class="muted">${t("tk_allgood")}</p>`}
+   <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px" data-b></div>`;
+  const list=card.querySelector("[data-l]");
+  const drawIt=(x,div)=>{ const best=x.better&&norm(x.better)!==norm(x.said||"")?x.better:x.model;
+    div.innerHTML=`${x.ctx?`<p class="muted" style="margin:2px 0;font-size:var(--fs-foot)">${esc(x.ctx)}</p>`:""}${x.said?`<p style="margin:2px 0"><span class="muted">${t("tk_you")}</span> <span ${tlAttr(x.lang)}>${esc(x.said)}</span>${x.score!=null?` <b class="muted">· ${x.score}</b>`:""}</p>`:""}
+     ${x.errors?tkCorrView(x):best?`<p style="margin:2px 0"><span class="muted">${x.better?t("tk_better"):t("tk_model")}</span> <span ${tlAttr(x.lang)}>${esc(best)}</span></p>`:""}<div class="row" style="gap:6px;flex-wrap:wrap" data-a></div>`;
+    const a=div.querySelector("[data-a]"); if(best){ const sp=el("button",{class:"b sm alt","aria-label":t("hig_play")},"🔊"); sp.onclick=()=>speak(best,x.lang,null,0.95,"model"); a.append(sp,tkSaveBtn(best,x)); }
+    if(x.errors&&x.model&&x.model!==x.better) a.append(tkSaveBtn(x.model,x,t("tk_save_model"))); };
+  if(list) weak.forEach(x=>{ const div=el("div",{style:"padding:6px 0;border-bottom:1px solid var(--sep)"}); drawIt(x,div); list.append(div); x._div=div; });
+  const bar=card.querySelector("[data-b]");
+  if(weak.length){ const all=el("button",{class:"b sm"},"⭐ "+t("tk_saveall")); all.onclick=()=>{ let n=0; weak.forEach(x=>{ const best=x.better&&norm(x.better)!==norm(x.said||"")?x.better:x.model; if(best&&pbAdd(best,x.lang,x.ctx,x.src)) n++; }); toast("⭐ "+t("tk_saved_n",{n})); all.disabled=true; card.querySelectorAll("[data-a] button:not([aria-label])").forEach(b=>{ b.textContent="⭐ "+t("tk_saved"); b.disabled=true; }); }; bar.append(all);
+    const todo=weak.filter(x=>x.said&&x.said.split(/\s+/).length>=3&&!x.errors);
+    if(todo.length) tkEngine().then(k=>{ if(!k||!card.isConnected) return; const b=el("button",{class:"b sm alt"},"✍️ "+t("tk_ai_all")); bar.prepend(b);
+      b.onclick=async()=>{ b.disabled=true; let k2=0; for(const x of todo){ b.textContent=`⏳ ${++k2}/${todo.length}`; try{ await tkCorrect(x); drawIt(x,x._div); }catch(e){} } b.remove(); }; }); }
+  if(pb().length||weak.length){ const go=el("button",{class:"b sm alt"},"→ "+t("pb_title")); go.onclick=()=>{ show("today"); setTimeout(()=>scrollToId("pbCard"),50); }; bar.append(go); }
+  if(before&&before.parentNode===host) host.insertBefore(card,before); else host.append(card); }
+
+/* ---------- hooks into the existing trainers ---------- */
+// classic scene conversations
+{ const _tr=turnResult; turnResult=function(res,take){ _tr.apply(this,arguments); try{ const A=ATT; if(!A||!A.res[turnData().ti]) return; const d=turnData(), r=A.res[d.ti];
+    const tips=[]; if(r.hits) d.groups.forEach((g,k)=>{ if(!r.hits[k]) tips.push(t("tk_missed",{k:g[0].trim()})); }); if(r.fillers&&r.fillers.length) tips.push(t("fb_fillers",{w:r.fillers.join(", ")}));
+    const it=tkAdd({src:"talk",lang:A.lang,ctx:d.partner,said:r.text||"",model:d.model,score:r.score,tips}); tkFixRow($("#answerBox"),it); }catch(e){} };
+  const _fa=finishAttempt; finishAttempt=function(){ _fa.apply(this,arguments); try{ tkPanel($("#cpBody"),tkTake("talk"),{before:$("#resBtns")}); }catch(e){} }; }
+// live conversation: keep the AI's better versions/tips, summarise at the end
+{  const _el=endLive; endLive=function(chat){ _el.apply(this,arguments); try{ tkPanel(chat.querySelector("[data-in]"),tkTake("live")); }catch(e){} }; }
+
+/* ---------- texts ---------- */
+Object.assign(T.en,{tk_title:"Your takeaways",tk_patterns:"What came up most",tk_phrases:"Phrases worth keeping",tk_allgood:"Nothing to fix – well done!",tk_you:"You:",tk_better:"Better:",tk_model:"Model:",tk_save:"Save phrase",tk_save_model:"Save model answer",tk_saved:"Saved",tk_saved_n:"{n} phrases saved to your phrase bank",tk_saveall:"Save all to phrase bank",tk_ai:"Correct my wording (AI)",tk_ai_all:"Correct all my sentences (AI)",tk_ai_busy:"checking…",tk_ai_fail:"The AI correction is not available right now – check your connection or the AI settings in “Live conversation”.",tk_ai_ok:"Correct and natural – nothing to change.",tk_missed:"Missing point: {k}",
+ pb_title:"Phrase bank",pb_desc:"Phrases you saved from your sessions – reviewed at growing intervals (1, 3, 7, 16, 35, 90 days) so they become automatic. Say each one from memory.",pb_due:"{n} phrases due for review",pb_none:"Nothing due.",pb_next:"Next review: {d}.",pb_review:"Review phrases",pb_list:"All phrases",pb_empty:"No phrases yet – save them from the takeaways after a session or add your own.",pb_add:"Add",pb_add_ph:"Add a phrase you want to own…",pb_del:"Delete",pb_task:"Say the phrase from memory – the first letters are your cue.",pb_say:"Say it",pb_show:"Show",pb_knew:"I knew it",pb_again:"Not yet",pb_acc:"{p} % of the words matched",pb_done:"{k} of {n} phrases recalled. The others come back tomorrow.",pb_src_talk:"conversation",pb_src_live:"live conversation",pb_src_flow:"speak spontaneously",pb_src_board:"board",pb_src_own:"own"});
+Object.assign(T.de,{tk_title:"Deine Erkenntnisse",tk_patterns:"Was am häufigsten auffiel",tk_phrases:"Formulierungen zum Merken",tk_allgood:"Nichts zu verbessern – sehr gut!",tk_you:"Du:",tk_better:"Besser:",tk_model:"Muster:",tk_save:"Formulierung merken",tk_save_model:"Musterantwort merken",tk_saved:"Gemerkt",tk_saved_n:"{n} Formulierungen in deiner Phrasenbank gespeichert",tk_saveall:"Alle in die Phrasenbank",tk_ai:"Formulierung korrigieren (KI)",tk_ai_all:"Alle Sätze korrigieren (KI)",tk_ai_busy:"prüfe…",tk_ai_fail:"Die KI-Korrektur ist gerade nicht verfügbar – prüfe die Verbindung oder die KI-Einstellungen unter „Live-Gespräch“.",tk_ai_ok:"Korrekt und natürlich – nichts zu ändern.",tk_missed:"Fehlender Punkt: {k}",
+ pb_title:"Phrasenbank",pb_desc:"Formulierungen, die du aus deinen Übungen gespeichert hast – in wachsenden Abständen wiederholt (1, 3, 7, 16, 35, 90 Tage), bis sie automatisch sitzen. Sprich jede aus dem Gedächtnis.",pb_due:"{n} Formulierungen zur Wiederholung fällig",pb_none:"Nichts fällig.",pb_next:"Nächste Wiederholung: {d}.",pb_review:"Formulierungen wiederholen",pb_list:"Alle Formulierungen",pb_empty:"Noch keine Formulierungen – speichere sie nach einer Übung aus den Erkenntnissen oder füge eigene hinzu.",pb_add:"Hinzufügen",pb_add_ph:"Formulierung, die du beherrschen willst…",pb_del:"Löschen",pb_task:"Sprich die Formulierung aus dem Gedächtnis – die Anfangsbuchstaben helfen dir.",pb_say:"Sprechen",pb_show:"Zeigen",pb_knew:"Gewusst",pb_again:"Noch nicht",pb_acc:"{p} % der Wörter stimmten",pb_done:"{k} von {n} Formulierungen abgerufen. Die anderen kommen morgen wieder.",pb_src_talk:"Gespräch",pb_src_live:"Live-Gespräch",pb_src_flow:"Spontan sprechen",pb_src_board:"Vorstand",pb_src_own:"eigene"});
+Object.assign(T.fr,{tk_title:"Ce qu'il faut retenir",tk_patterns:"Ce qui revient le plus",tk_phrases:"Formulations à retenir",tk_allgood:"Rien à corriger – bravo !",tk_you:"Vous :",tk_better:"Mieux :",tk_model:"Modèle :",tk_save:"Retenir la formulation",tk_save_model:"Retenir la réponse modèle",tk_saved:"Retenue",tk_saved_n:"{n} formulations ajoutées à votre banque de phrases",tk_saveall:"Tout ajouter à la banque de phrases",tk_ai:"Corriger ma formulation (IA)",tk_ai_all:"Corriger toutes mes phrases (IA)",tk_ai_busy:"vérification…",tk_ai_fail:"La correction par IA n'est pas disponible pour le moment – vérifiez la connexion ou les réglages IA dans « Conversation en direct ».",tk_ai_ok:"Correct et naturel – rien à changer.",tk_missed:"Point manquant : {k}",
+ pb_title:"Banque de phrases",pb_desc:"Les formulations enregistrées pendant vos séances – révisées à intervalles croissants (1, 3, 7, 16, 35, 90 jours) jusqu'à devenir automatiques. Dites chacune de mémoire.",pb_due:"{n} formulations à réviser",pb_none:"Rien à réviser.",pb_next:"Prochaine révision : {d}.",pb_review:"Réviser les formulations",pb_list:"Toutes les formulations",pb_empty:"Aucune formulation pour l'instant – enregistrez-les depuis le bilan d'une séance ou ajoutez les vôtres.",pb_add:"Ajouter",pb_add_ph:"Une formulation à maîtriser…",pb_del:"Supprimer",pb_task:"Dites la formulation de mémoire – les premières lettres vous aident.",pb_say:"Dire",pb_show:"Afficher",pb_knew:"Je savais",pb_again:"Pas encore",pb_acc:"{p} % des mots correspondent",pb_done:"{k} formulations sur {n} retrouvées. Les autres reviennent demain.",pb_src_talk:"conversation",pb_src_live:"conversation en direct",pb_src_flow:"parler spontanément",pb_src_board:"conseil",pb_src_own:"personnelle"});
 
 /* ================= v6.2: Apple HIG shell – 5-tab bar with segmented sub-navigation, large titles,
    condensing navigation bar, accessibility labels, Dynamic Type-friendly layout ================= */

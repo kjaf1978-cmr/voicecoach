@@ -151,6 +151,7 @@ async function lvPartnerTurn(chat){
   if(!S.on) return;
   const last=S.msgs.length?S.msgs[S.msgs.length-1]:null; S.msgs.push({role:"assistant",content:r.reply});
   // feedback on the user's previous turn (better wording / tip) shown under their bubble
+  if(last&&last.role==="user"&&typeof tkAdd==="function"){ const prev=S.msgs[S.msgs.length-3]; const nb=r.better&&norm(r.better)!==norm(last.content); tkAdd({src:"live",lang:S.lang,ctx:prev&&prev.role==="assistant"?prev.content:"",said:last.content,better:nb?r.better:"",score:nb?60:90,tips:r.tip?[r.tip]:[]}); }
   if(last&&last.role==="user"&&(r.better||r.tip)){ const fb=[]; if(r.better&&norm(r.better)!==norm(last.content)) fb.push(`<div><b>${t("lv_better")}</b> <span ${tlAttr(S.lang)}>${lvDiff(last.content,r.better)}</span> <button class="b sm alt" data-sb>🔊</button></div>`); if(r.tip){ fb.push(`<div><b>${t("lv_tip")}</b> ${esc(r.tip)}</div>`); S.tips.push(r.tip); }
     if(fb.length){ const f=el("div",{class:"card flat",style:"margin:2px 0 6px 20%;font-size:.85rem;border-left:3px solid var(--accent)"}); f.innerHTML=fb.join(""); think.before(f); const sb=f.querySelector("[data-sb]"); if(sb) sb.onclick=()=>speak(r.better,S.lang,null,0.85,"model"); } }
   think.innerHTML=`<span ${tlAttr(S.lang)}>${lvMark(r.reply,r.stress,S.lang)}</span> <button class="b sm alt" style="min-height:28px;padding:2px 8px" data-rp>🔊</button>`;

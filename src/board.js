@@ -98,7 +98,8 @@ function bdFeedback(host,it,ev,lang){ const col=ev.score>=80?"var(--ok)":ev.scor
    ${ev.text?`<p class="muted">${esc(t("fl_heard",{t:ev.text}))}</p>`:""}
    <ul class="list">${ev.crit.map(c=>`<li>${c.ok?"✅":"❌"} ${esc(t("bdc_"+c.key))}${!c.ok&&T.en["bdt_"+c.key]?`<br><span class="muted">${esc(t("bdt_"+c.key))}</span>`:""}</li>`).join("")}</ul>
    ${it.ex?`<details ${ev.score>=70?"":"open"}><summary>${t("bd_model")}</summary><p ${tlAttr(lang)}>${esc(it.ex)} <button class="b sm alt" data-ex aria-label="${t("hig_play")}">🔊</button></p></details>`:""}</div>`);
-  const b=host.querySelector("[data-ex]:last-of-type"); if(b) b.onclick=()=>speak(it.ex,lang,null,0.95,"model"); }
+  const b=host.querySelector("[data-ex]:last-of-type"); if(b) b.onclick=()=>speak(it.ex,lang,null,0.95,"model");
+  try{ const tkI=tkAdd({src:"board",lang,ctx:it.say||it.read||"",said:ev.text||"",model:it.ex||"",score:ev.score,tips:ev.crit.filter(c=>!c.ok).map(c=>t("bdc_"+c.key))}); tkFixRow(host.lastElementChild,tkI); }catch(e){} }
 function bdRun(items,mode){ const box=$("#boardCard"), lang=SET.tl, res=[]; let i=0, again=0; BD.view="run";
   const draw=()=>{ const it=items[i]; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">${mode==="check"?"🏁 "+t("fl_check")+" · ":""}${esc(bdLearn(it.st).t)}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
      <div class="row" style="margin:4px 0"><span class="muted grow">${t("fl_item",{i:i+1,n:items.length})}</span><span class="dots">${items.map((_,k)=>`<i class="${k<i?(res[k]>=70?"on":"bad"):""}"></i>`).join("")}</span></div>
@@ -112,7 +113,7 @@ function bdRun(items,mode){ const box=$("#boardCard"), lang=SET.tl, res=[]; let 
     if(mode==="check"){ if(avg>=75){ b.passed[st]=true; b.xp+=50; const nx=BD_ST[BD_ST.indexOf(st)+1]; if(nx&&BD_ST.indexOf(b.cur)<BD_ST.indexOf(nx)) b.cur=nx; msg=`<div class="okbox">🏆 ${t("fl_passed",{s:bdLearn(st).t})}${nx?" "+t("fl_unlocked",{s:bdLearn(nx).t}):""}</div>`; } else msg=`<div class="warnbox">${t("fl_notyet",{p:avg})}</div>`; }
     b.hist.push({d:today(),st,mode,avg}); if(b.hist.length>100) b.hist.shift(); save(); logSession(t("bd_title"),Math.max(1,items.length)); try{ markPlan("board"); }catch(e){}
     box.innerHTML=`<h3 style="margin:0">${t("bd_title")}</h3><div class="${avg>=75?"okbox":"warnbox"}" style="margin-top:8px"><b>${t("fl_sum",{p:avg,n:res.length})}</b> · ⭐ ${b.xp} XP</div>${msg}<button class="b" style="width:100%;margin-top:10px" data-bk>${t("fl_back")}</button>`;
-    box.querySelector("[data-bk]").onclick=()=>renderBoard(); };
+    box.querySelector("[data-bk]").onclick=()=>renderBoard(); try{ tkPanel(box,tkTake("board"),{before:box.querySelector("[data-bk]")}); }catch(e){} };
   draw(); }
 
 /* ---------- board simulation (capstone) ---------- */
@@ -127,7 +128,7 @@ function bdSim(){ const box=$("#boardCard"), lang=SET.tl, cs=rnd(BD_CASES), [tit
   const draw=()=>{ const it=steps[i]; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">🏛️ ${t("bd_sim")}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
      <p class="muted">${i===0?t("bd_sim_open"):t("bd_sim_q",{i,n:4})}</p>${i>0?`<div class="card flat"><b>📁 ${esc(title)}</b></div>`:""}${bdItemHead(it,lang)}<div data-r></div>`;
     box.querySelector("[data-x]").onclick=()=>{ try{ speechSynthesis.cancel(); }catch(e){} if(BD.rec) BD.rec.stop(); BD.view="home"; renderBoard(); };
-    bdAsk(box.querySelector("[data-r]"),it,lang,r=>{ evs.push(bdEval(it,r,lang)); if(r.pcm) pcms.push(r.pcm); i++; if(i<steps.length) draw(); else report(); }); };
+    bdAsk(box.querySelector("[data-r]"),it,lang,r=>{ evs.push(bdEval(it,r,lang)); try{ const e=evs[evs.length-1]; tkAdd({src:"board",lang,ctx:it.say,said:e.text||"",model:i===0?model:"",score:e.score,tips:e.crit.filter(c=>!c.ok).map(c=>t("bdc_"+c.key))}); }catch(e){} if(r.pcm) pcms.push(r.pcm); i++; if(i<steps.length) draw(); else report(); }); };
   const report=()=>{ const crit=k=>{ const a=[]; evs.forEach(e=>e.crit.forEach(c=>{ if(k.includes(c.key)) a.push(c.ok?1:0); })); return a.length?a.reduce((x,y)=>x+y,0)/a.length:null; };
     let voice=null, an=null; if(pcms[0]){ an=analyze(pcms[0],{minSpeech:20}); if(an.ok){ const fi=evs[0].fillers; voice=(an.uptalk.length===0?0.3:0.1)+(an.trail.length<=1?0.2:0.05)+(an.artRate>=3.8&&an.artRate<=5.2?0.25:0.1)+(an.sdSt>=1.8?0.1:0.03)+(fi<=2?0.15:0.05); } }
     const D={clarity:crit(["rec","first","prob"]),substance:crit(["num2","evid","content"]),ask:crit(["askend"]),composure:crit(["ack","nodef","hedge"]),brevity:crit(["dur4080","dur60","lat"]),voice};
@@ -140,7 +141,7 @@ function bdSim(){ const box=$("#boardCard"), lang=SET.tl, cs=rnd(BD_CASES), [tit
       ${overall>=75?`<div class="okbox" style="margin-top:8px">🏆 ${t("bd_sim_pass")}</div>`:`<div class="warnbox" style="margin-top:8px">${t("bd_sim_tip_"+weakest)}</div>`}</div>
       <details><summary>${t("bd_sim_detail")}</summary>${steps.map((st,k)=>`<p style="margin:8px 0 2px"><b>${esc(bdPersona(st.persona))}:</b> ${esc(st.say)} → <b>${evs[k].score}</b></p><p class="muted">${esc(evs[k].text||"–")}</p>`).join("")}<p><b>${t("bd_model")}:</b> <span ${tlAttr(lang)}>${esc(model)}</span></p></details>
       <div class="row" style="margin-top:8px"><button class="b alt grow" data-ag>${t("bd_sim_again")}</button><button class="b grow" data-bk>${t("pp_done")}</button></div>`;
-    box.querySelector("[data-ag]").onclick=()=>bdSim(); box.querySelector("[data-bk]").onclick=()=>renderBoard(); };
+    box.querySelector("[data-ag]").onclick=()=>bdSim(); box.querySelector("[data-bk]").onclick=()=>renderBoard(); try{ tkPanel(box,tkTake("board"),{before:box.querySelector("[data-ag]").parentNode}); }catch(e){} };
   draw(); }
 
 /* ---------- home ---------- */

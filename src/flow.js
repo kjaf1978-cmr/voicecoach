@@ -166,6 +166,7 @@ function flRun(items,mode){ // mode: drill | check | warm | place
     if(it.tech&&mode==="check") h+=`<p class="muted" style="font-size:.82rem">${t("fl_technique")}: ${esc(it.tech)}</p>`;
     h+=`</div><div class="row" style="margin-top:6px">${mode!=="check"&&!ok&&again<2?`<button class="b alt grow" data-ag>${t("fl_again")}</button>`:""}<button class="b grow" data-nx>${i+1<items.length?t("fl_next"):t("fl_finish")}</button></div>`;
     fb.innerHTML=h;
+    try{ const tipsF=ev.crit.filter(c=>!c.ok).map(c=>t("flc_"+c.key)); const tkI=tkAdd({src:"flow",lang,ctx:it.say||it.show||"",said:ev.text||"",model:it.ex||"",score:ev.score,tips:tipsF}); tkFixRow(fb.querySelector(".card.flat"),tkI); }catch(e){}
     const ex=fb.querySelector("[data-ex]"); if(ex) ex.onclick=()=>speak(it.ex,lang,null,0.95,"model");
     const cn=fb.querySelector("[data-cons]"); if(cn) cn.onclick=()=>{ show("speech"); try{ renderCons(); scrollToId("consCard"); }catch(e){} };
     const ag=fb.querySelector("[data-ag]"); if(ag) ag.onclick=()=>{ again++; draw(); };
@@ -184,7 +185,7 @@ function flRun(items,mode){ // mode: drill | check | warm | place
       f.cur=start; f.placed=true; msg=`<div class="okbox">🧭 ${t("fl_placed",{s:flLearn(start).t})}</div>`; }
     save(); logSession(t("fl_title"),Math.max(1,items.length*0.7)); try{ markPlan("flow"); }catch(e){}
     box.innerHTML=`<h3 style="margin:0">${t("fl_title")}</h3><div class="${avg>=75?"okbox":"warnbox"}" style="margin-top:6px"><b>${t("fl_sum",{p:avg,n:results.length})}</b> · ⭐ ${f.xp} XP · 🔥 ${f.streak.n}</div>${msg}<button class="b" style="width:100%;margin-top:8px" data-bk>${t("fl_back")}</button>`;
-    box.querySelector("[data-bk]").onclick=()=>renderFlow(); };
+    box.querySelector("[data-bk]").onclick=()=>renderFlow(); try{ tkPanel(box,tkTake("flow"),{before:box.querySelector("[data-bk]")}); }catch(e){} };
   draw();
 }
 
