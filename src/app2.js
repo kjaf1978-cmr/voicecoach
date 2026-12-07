@@ -20,6 +20,7 @@ function planFor(date){
   if(store.ppc&&store.ppc.prog) items.splice(1,0,{k:"ppc"});
   if(store.board&&Object.keys(store.board.st||{}).length) items.push({k:"board"});
   if(store.phrases&&store.phrases.some(p=>p.due<=Date.now()+DAY)) items.splice(1,0,{k:"phr"});
+  try{ const top=wkTop(2); top.forEach((k,j)=>items.splice(1+j,0,{k:"fix",w:k})); if(!(store.assess||[]).some(x=>x.lang===SET.tl)) items.unshift({k:"assess"}); }catch(e){}
   const ls=LESSONS.find(l=>!store.lessons[l.id]&&l.dim===focus)||LESSONS.find(l=>!store.lessons[l.id])||LESSONS[dayN%LESSONS.length];
   items.push({k:"lesson",id:ls.id});
   store.plan[date]={items,done:{}};
@@ -27,7 +28,7 @@ function planFor(date){
   save(); return store.plan[date];
 }
 function markPlan(k,x){ const p=planFor(today()); let ch=false;
-  p.items.forEach((it,i)=>{ if(p.done[i]||it.k!==k) return; if(k==="drill"&&it.act!==x) return; if(k==="lesson"&&x&&it.id!==x) return; if(k==="coach"&&x&&it.id!==x) return; if(k==="art"&&x&&it.snd!==x) return; p.done[i]=true; ch=true; });
+  p.items.forEach((it,i)=>{ if(p.done[i]||it.k!==k) return; if(k==="drill"&&it.act!==x) return; if(k==="fix"&&x&&it.w!==x) return; if(k==="lesson"&&x&&it.id!==x) return; if(k==="coach"&&x&&it.id!==x) return; if(k==="art"&&x&&it.snd!==x) return; p.done[i]=true; ch=true; });
   if(ch){ save(); renderPlan(); const n=Object.keys(p.done).length; if(n===p.items.length){ beep(1320,.3,.12); toast("🎉 "+t("plan_done",{d:n,n:p.items.length})); } } }
 const lessonOf=id=>LESSONS.find(l=>l.id===id);
 const drillName=act=>act.startsWith("lesson:")?lessonOf(act.slice(7)).txt[SET.ui][0]:({pace:t("read_title"),into:t("into_title"),proj:t("proj_title"),art:t("art_title"),imp:t("imp_title"),studio:t("studio_title"),support:t("sup_title")}[act]||act);
@@ -45,6 +46,8 @@ function planLabel(it){
     case "flow": return t("fl_title")+": "+flLearn(fl().cur).t;
     case "ppc": return t("pp_title");
     case "phr": return "⭐ "+t("pb_review");
+    case "fix": return "🎯 "+t("pk_fix")+": "+t("wk_"+it.w);
+    case "assess": return "🧭 "+t("as_title");
     case "board": return t("bd_title")+": "+bdLearn(bd().cur).t;
     case "art": return t("ser_title")+": "+(ART[SET.tl][it.snd]?it.snd:Object.keys(ART[SET.tl])[0])+" ("+langIn(SET.tl)+")";
   } }
@@ -66,6 +69,8 @@ function planGo(it){
     case "lesson": openLesson(it.id); break;
     case "coach": coachGo(it.id); break;
     case "cons": show("speech"); CS.view="home"; CS.stage=csRecommended(); renderCons(); scrollToId("consCard"); break;
+    case "fix": wkGo(it.w); break;
+    case "assess": show("today"); setTimeout(()=>{ scrollToId("asCard"); if(!AS.run) asStart(); },60); break;
     case "phr": show("today"); setTimeout(()=>{ scrollToId("pbCard"); const d=pbDue(); if(d.length) pbReview(d); },60); break;
     case "board": show("board"); BD.view="home"; BD.sel=bd().cur; renderBoard(); break;
     case "flow": show("talk"); FLOW.view="home"; FLOW.sel=fl().cur; renderFlow(); scrollToId("flowCard"); break;

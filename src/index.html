@@ -182,6 +182,7 @@ video{border-radius:var(--r2)}
 <main>
 <!-- TODAY -->
 <section class="view on" id="v-today">
+  <div class="card" id="asCard"></div>
   <div class="card" id="goalCard"><h2 data-t="goal_title"></h2><p class="muted" data-t="goal_desc"></p><div id="goalBody"></div></div>
   <div class="card"><div class="row"><h2 class="grow" style="margin:0" data-t="plan_title"></h2><b id="planCount"></b></div>
     <p class="muted" data-t="plan_desc"></p><div id="planList"></div><p class="muted hidden" id="planNoTest" data-t="plan_notest"></p>
@@ -384,6 +385,7 @@ video{border-radius:var(--r2)}
 
 <!-- PROGRESS -->
 <section class="view" id="v-progress">
+  <div class="card" id="wkCard"></div>
   <div class="card"><h2 id="prMastTitle"></h2><div id="prMastery"></div><p class="muted" data-t="pr_mastery_note"></p><div id="prLangTable"></div></div>
   <div class="card"><h2 data-t="test_hist"></h2><canvas id="testChart" height="150"></canvas><div id="testDims"></div></div>
   <div class="card"><h2 data-t="lib_title"></h2><p class="muted" data-t="lib_desc"></p><div id="libList"></div><div id="libOut"></div></div>
