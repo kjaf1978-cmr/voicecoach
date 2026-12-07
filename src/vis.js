@@ -143,7 +143,7 @@ function renderVis(){ const box=$("#visCard"); if(!box||VIS.run) return; const h
 async function visStart(drill){ const box=$("#visCard");
   if(VIS.state!=="ready"){ box.querySelector("[data-st]").textContent="⏳ "+t("vs_load1"); const ok=await visLoad(m=>{ const e=box.querySelector("[data-st]"); if(e) e.textContent="⏳ "+m; }); if(!ok){ renderVis(); return toast(t("vs_fail")); } }
   if(drill==="file") return visFile();
-  VIS.run={drill}; let prof=drill==="warm"?"small":drill==="setup"?"call":"pres";
+  VIS.run={drill}; let prof=drill==="warm"?"small":drill==="setup"?"call":VIS.boardNext?"board":"pres"; VIS.boardNext=false;
   const lang=SET.tl, prompts={free:null,eye:rndPick(PPC_SENT[lang],3),mouth:rndPick(PPC_SENT[lang],3),gest:t("vs_gest_prompts").split("|"),open:[(T[lang]&&T[lang].vs_open_line)||t("vs_open_line")]};
   box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">${t("vs_d_"+drill)}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div>
    ${drill==="free"?`<div class="chips" data-prof></div><div class="card flat" data-topic style="font-size:1.05rem" ${tlAttr(lang)}></div><button class="b sm alt" data-new>${t("imp_new")}</button>`:""}
@@ -154,8 +154,8 @@ async function visStart(drill){ const box=$("#visCard");
    <div class="row" style="margin-top:6px"><button class="b warm grow" data-go>● ${t("vs_rec")}</button><span class="big" data-tm style="font-size:1.2rem;margin:0">0:00</span></div><div data-out></div>`;
   const q=s=>box.querySelector(s), v=q("[data-v]"), hud=q("[data-hud]"), tp=q("[data-tp]");
   q("[data-x]").onclick=()=>visStop(true);
-  let topic=null; const newTopic=()=>{ topic=prof==="small"?rnd(FL_STORY)[lang][0]:prof==="iv"?rnd(ROLEQ.grad)[lang][0]:rnd(FL_TOPICS[lang]); q("[data-topic]").textContent=topic; };
-  if(drill==="free"){ chipSet(q("[data-prof]"),[["pres",t("vs_p_pres")],["small",t("vs_p_small")],["iv",t("vs_p_iv")],["call",t("vs_p_call")]],prof,x=>{ prof=x; newTopic(); }); newTopic(); q("[data-new]").onclick=newTopic; }
+  let topic=null; const newTopic=()=>{ topic=prof==="board"?rnd(BD_CASES)[lang][0]+" – "+t("bd_say_scqa"):prof==="small"?rnd(FL_STORY)[lang][0]:prof==="iv"?rnd(ROLEQ.grad)[lang][0]:rnd(FL_TOPICS[lang]); q("[data-topic]").textContent=topic; };
+  if(drill==="free"){ chipSet(q("[data-prof]"),[["pres",t("vs_p_pres")],["small",t("vs_p_small")],["iv",t("vs_p_iv")],["call",t("vs_p_call")],["board",t("vs_p_board")]],prof,x=>{ prof=x; newTopic(); }); newTopic(); q("[data-new]").onclick=newTopic; }
   // camera preview immediately (for framing); recording starts on tap
   try{ VIS.prev=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false}); v.srcObject=VIS.prev; }catch(e){ q("[data-out]").innerHTML=`<div class="warnbox">${t("pp_nocam")}</div>`; return; }
   // live HUD while previewing
@@ -206,7 +206,7 @@ function visShow(R,rec,drill,prof,host){ const box=host||$("#visCard"); if(!host
 function visGo(go){ if(["eye","warm","gest","mouth","setup","open"].includes(go)){ show("video"); visStart(go); return; } if(go==="guard"||go==="ladder"){ show("breath"); setTimeout(()=>ppcOpen(go),50); return; } }
 /* analyse an existing video file (e.g. a recorded talk) */
 function visFile(){ const box=$("#visCard"); VIS.run={drill:"file"}; box.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">${t("vs_d_file")}</h3><button class="b sm alt" data-x>${t("fl_back")}</button></div><p class="muted">${t("vs_how_file")}</p><div class="chips" data-prof></div><input type="file" accept="video/*" data-f style="margin:6px 0"><div data-o></div>`;
-  let prof="pres"; chipSet(box.querySelector("[data-prof]"),[["pres",t("vs_p_pres")],["small",t("vs_p_small")],["iv",t("vs_p_iv")],["call",t("vs_p_call")]],prof,x=>{ prof=x; });
+  let prof="pres"; chipSet(box.querySelector("[data-prof]"),[["pres",t("vs_p_pres")],["small",t("vs_p_small")],["iv",t("vs_p_iv")],["call",t("vs_p_call")],["board",t("vs_p_board")]],prof,x=>{ prof=x; });
   box.querySelector("[data-x]").onclick=()=>visStop(true);
   box.querySelector("[data-f]").onchange=async e=>{ const fl=e.target.files[0]; if(!fl) return; const o=box.querySelector("[data-o]"); o.innerHTML=`<p>⏳ ${t("vs_analysing")}</p>`; const R=await visAnalyzeBlob(fl,prof,p=>{ o.innerHTML=`<p>⏳ ${t("vs_analysing")} ${p} %</p>`; }); if(!R){ o.innerHTML=`<div class="warnbox">${t("vs_file_fail")}</div>`; return; } VIS.run=null; visShow(R.R,{blob:fl,dur:R.dur},"file",prof); }; }
 async function visAnalyzeBlob(blob,prof,onProg){ if(!(await visLoad())) return null;

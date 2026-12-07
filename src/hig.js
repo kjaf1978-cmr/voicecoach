@@ -1,6 +1,6 @@
 /* ================= v6.2: Apple HIG shell – 5-tab bar with segmented sub-navigation, large titles,
    condensing navigation bar, accessibility labels, Dynamic Type-friendly layout ================= */
-const TAB_GROUPS=[{id:"today",views:["today"]},{id:"talk",views:["talk","speech"]},{id:"voice",views:["voice","breath","choir"]},{id:"video",views:["video"]},{id:"progress",views:["progress"]}];
+const TAB_GROUPS=[{id:"today",views:["today"]},{id:"talk",views:["talk","speech","board"]},{id:"voice",views:["voice","breath","choir"]},{id:"video",views:["video"]},{id:"progress",views:["progress"]}];
 // SF Symbols-style icons: outline (o) and filled (f) for the selected state
 const TAB_ICONS={
  today:{o:'<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',f:'<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>'},
